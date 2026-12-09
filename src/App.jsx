@@ -1,4 +1,5 @@
-
+import ChooseMode from "./pages/ChooseMode";
+import Login from "./pages/Login";
 import { useState } from "react";
 import {
   Routes,
@@ -15,33 +16,56 @@ import Navbar from "./components/Navbar";
 import Sidebar from "./components/Sidebar";
 
 import "./App.css";
-
-function PlaceholderPage({ title, onNavigate }) {
+import BuyerDashboard from "./pages/BuyerDashboard";
+import SellerDashboard from "./pages/SellerDashboard";
+// Reusable application layout
+function AppLayout({ children, onNavigate, activePage }) {
   return (
     <div className="app">
       <Navbar />
 
       <div className="dashboard-layout">
         <Sidebar
-          activePage={title}
+          activePage={activePage}
           onNavigate={onNavigate}
         />
 
         <main className="main-content">
-          <p className="greeting">REWEAR SUSTAINABLE FASHION 🌿</p>
-          <h1>{title}</h1>
-          <p className="form-subtitle">
-            This section is being developed.
-            Stay tuned for more sustainable fashion features!
-          </p>
+          {children}
         </main>
       </div>
     </div>
   );
 }
 
+// Placeholder page
+function PlaceholderPage({ title, onNavigate }) {
+  return (
+    <AppLayout
+      activePage={title}
+      onNavigate={onNavigate}
+    >
+      <div className="placeholder-page">
+        <p className="greeting">
+          REWEAR SUSTAINABLE FASHION 🌿
+        </p>
+
+        <h1>{title}</h1>
+
+        <p className="form-subtitle">
+          This section is coming soon!
+          We are making sustainable fashion
+          easier and more accessible.
+        </p>
+      </div>
+    </AppLayout>
+  );
+}
+
+// Main application
 function App() {
   const navigate = useNavigate();
+
   const [listings, setListings] = useState([]);
 
   const handleNavigate = (page) => {
@@ -59,15 +83,28 @@ function App() {
   };
 
   const handleAddListing = (newListing) => {
-    setListings((previous) => [newListing, ...previous]);
+    setListings((previous) => [
+      newListing,
+      ...previous
+    ]);
+
     navigate("/browse");
   };
 
   return (
     <Routes>
+      <Route path="/buyer" element={<BuyerDashboard />} />
+<Route path="/seller" element={<SellerDashboard />} />
+      <Route path="/choose-mode" element={<ChooseMode />} />
+      <Route path="/login" element={<Login />} />
+
       <Route
         path="/"
-        element={<Dashboard onNavigate={handleNavigate} />}
+        element={
+          <Dashboard
+            onNavigate={handleNavigate}
+          />
+        }
       />
 
       <Route
@@ -130,7 +167,11 @@ function App() {
         }
       />
 
-      <Route path="*" element={<Navigate to="/" replace />} />
+      <Route
+        path="*"
+        element={<Navigate to="/" replace />}
+      />
+
     </Routes>
   );
 }

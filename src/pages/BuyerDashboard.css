@@ -1,0 +1,215 @@
+
+.buyer-page {
+  min-height: 100vh;
+  background: #f6f8f3;
+  color: #203d30;
+  font-family: Arial, sans-serif;
+}
+
+.buyer-navbar {
+  min-height: 76px;
+  padding: 14px 6%;
+  background: white;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  border-bottom: 1px solid #e5ece4;
+}
+
+.buyer-logo {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: #285c45;
+  font-size: 23px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+}
+
+.buyer-nav-links {
+  display: flex;
+  gap: 25px;
+}
+
+.buyer-nav-links button {
+  border: 0;
+  background: transparent;
+  color: #53685a;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.buyer-switch {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 16px;
+  border: 1px solid #39734d;
+  border-radius: 9px;
+  background: white;
+  color: #39734d;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.buyer-main {
+  max-width: 1150px;
+  margin: auto;
+  padding: 40px 24px;
+}
+
+.buyer-hero {
+  min-height: 310px;
+  padding: 45px;
+  border-radius: 22px;
+  background: linear-gradient(120deg, #194b38, #387653);
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 25px;
+}
+
+.buyer-hero > div:first-child {
+  max-width: 650px;
+}
+
+.buyer-eyebrow {
+  color: #c0e2bd;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 2px;
+}
+
+.buyer-hero h1 {
+  font-size: clamp(30px, 4vw, 46px);
+  line-height: 1.15;
+  margin: 18px 0;
+}
+
+.buyer-hero h1 span {
+  color: #c5e7ae;
+}
+
+.buyer-hero p {
+  color: #e0eee3;
+  line-height: 1.7;
+}
+
+.buyer-hero button,
+.buyer-welcome button {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 15px;
+  padding: 13px 20px;
+  border: 0;
+  border-radius: 9px;
+  background: #d5edc4;
+  color: #244b35;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.buyer-hero-icon {
+  color: #d5edc4;
+  opacity: 0.85;
+  padding: 20px;
+}
+
+.buyer-welcome {
+  margin: 30px 0;
+  padding: 25px 30px;
+  background: white;
+  border: 1px solid #e5ece4;
+  border-radius: 15px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+}
+
+.buyer-welcome h2 {
+  margin: 0 0 8px;
+  font-size: 21px;
+}
+
+.buyer-welcome p {
+  color: #78867b;
+  margin: 0;
+  line-height: 1.6;
+}
+
+.buyer-welcome button {
+  background: #285c45;
+  color: white;
+  white-space: nowrap;
+}
+
+.buyer-feature-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20px;
+}
+
+.buyer-feature {
+  padding: 25px;
+  background: white;
+  border: 1px solid #e5ece4;
+  border-radius: 15px;
+  text-align: left;
+  color: #39734d;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.buyer-feature:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 10px 25px #1b493012;
+}
+
+.buyer-feature h3 {
+  color: #294535;
+  margin-bottom: 8px;
+}
+
+.buyer-feature p {
+  color: #78867b;
+  line-height: 1.6;
+  font-size: 14px;
+}
+
+@media (max-width: 760px) {
+  .buyer-navbar {
+    flex-wrap: wrap;
+  }
+
+  .buyer-nav-links {
+    order: 3;
+    width: 100%;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .buyer-nav-links button {
+    font-size: 12px;
+  }
+
+  .buyer-hero {
+    padding: 28px;
+  }
+
+  .buyer-hero-icon {
+    display: none;
+  }
+
+  .buyer-welcome {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .buyer-feature-grid {
+    grid-template-columns: 1fr;
+  }
+}

@@ -4,6 +4,8 @@ import { Upload, Leaf, ImagePlus } from "lucide-react";
 import Navbar from "../components/Navbar";
 import Sidebar from "../components/Sidebar";
 
+const API_URL = "http://localhost:5000";
+
 function AddListing({ onNavigate, onAddListing }) {
   const [form, setForm] = useState({
     name: "",
@@ -17,6 +19,7 @@ function AddListing({ onNavigate, onAddListing }) {
 
   const [image, setImage] = useState("");
   const [imageFile, setImageFile] = useState(null);
+  const [loading, setLoading] = useState(false);
 
   const handleChange = (e) => {
     setForm({
@@ -29,43 +32,94 @@ function AddListing({ onNavigate, onAddListing }) {
     const file = e.target.files[0];
 
     if (file) {
+      if (image) URL.revokeObjectURL(image);
+
       setImageFile(file);
       setImage(URL.createObjectURL(file));
     }
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+
+    const token = localStorage.getItem("token");
+
+    if (!token) {
+      alert("Please login before publishing a listing.");
+      return;
+    }
 
     if (!imageFile) {
       alert("Please upload a clothing image.");
       return;
     }
 
-    const newListing = {
-      ...form,
-      id: Date.now(),
-      price: Number(form.price),
-      image,
-      condition: form.condition
-    };
+    if (!Number.isFinite(Number(form.price)) || Number(form.price) < 1) {
+      alert("Please enter a valid price in rupees.");
+      return;
+    }
 
-    onAddListing(newListing);
+    try {
+      setLoading(true);
 
-    alert("Your clothing listing has been published!");
+      const formData = new FormData();
 
-    setForm({
-      name: "",
-      category: "Tops",
-      size: "M",
-      color: "",
-      price: "",
-      condition: "Like New",
-      description: ""
-    });
+      formData.append("title", form.name);
+      formData.append("description", form.description);
+      formData.append("category", form.category);
+      formData.append("size", form.size);
+      formData.append("color", form.color);
+      formData.append("price", form.price);
+      formData.append("condition", form.condition);
+      formData.append("image", imageFile);
 
-    setImage("");
-    setImageFile(null);
+      const response = await fetch(
+        `${API_URL}/api/products/add`,
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${token}`
+          },
+          body: formData
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || "Unable to publish listing");
+      }
+
+      alert("Your clothing listing has been published successfully!");
+
+      if (onAddListing) {
+        onAddListing(data.product);
+      }
+
+      setForm({
+        name: "",
+        category: "Tops",
+        size: "M",
+        color: "",
+        price: "",
+        condition: "Like New",
+        description: ""
+      });
+
+      URL.revokeObjectURL(image);
+      setImage("");
+      setImageFile(null);
+
+      if (onNavigate) {
+        onNavigate("My Listings");
+      }
+
+    } catch (error) {
+      console.error("ADD LISTING ERROR:", error);
+      alert(error.message);
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -89,7 +143,6 @@ function AddListing({ onNavigate, onAddListing }) {
           </p>
 
           <div className="listing-form-container">
-
             <form onSubmit={handleSubmit}>
 
               <div className="upload-section">
@@ -113,7 +166,7 @@ function AddListing({ onNavigate, onAddListing }) {
 
                   <input
                     type="file"
-                    accept="image/*"
+                    accept="image/jpeg,image/png,image/webp"
                     onChange={handleImage}
                     required
                     hidden
@@ -146,6 +199,9 @@ function AddListing({ onNavigate, onAddListing }) {
                     <option value="Bottoms">Bottoms</option>
                     <option value="Jackets">Jackets</option>
                     <option value="Ethnic Wear">Ethnic Wear</option>
+                    <option value="Men">Men</option>
+                    <option value="Women">Women</option>
+                    <option value="Kids">Kids</option>
                     <option value="Accessories">Accessories</option>
                   </select>
                 </div>
@@ -179,13 +235,13 @@ function AddListing({ onNavigate, onAddListing }) {
                 </div>
 
                 <div className="form-group">
-                  <label>Expected Price (₹) *</label>
+                  <label>Price (₹) *</label>
                   <input
                     type="number"
                     name="price"
                     value={form.price}
                     onChange={handleChange}
-                    placeholder="Enter amount"
+                    placeholder="Enter amount in rupees"
                     min="1"
                     required
                   />
@@ -208,13 +264,14 @@ function AddListing({ onNavigate, onAddListing }) {
               </div>
 
               <div className="form-group description-group">
-                <label>Description</label>
+                <label>Description *</label>
                 <textarea
                   name="description"
                   value={form.description}
                   onChange={handleChange}
-                  placeholder="Describe your clothing, its material, style and other details..."
+                  placeholder="Describe your clothing, material, style and other details..."
                   rows="4"
+                  required
                 />
               </div>
 
@@ -226,9 +283,13 @@ function AddListing({ onNavigate, onAddListing }) {
                 </p>
               </div>
 
-              <button type="submit" className="publish-button">
+              <button
+                type="submit"
+                className="publish-button"
+                disabled={loading}
+              >
                 <Upload size={18} />
-                Publish Listing
+                {loading ? "Publishing..." : "Publish Listing"}
               </button>
 
             </form>

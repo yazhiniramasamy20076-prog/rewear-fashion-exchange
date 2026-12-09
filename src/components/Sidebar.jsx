@@ -6,10 +6,15 @@ import {
   Repeat,
   Heart,
   MessageCircle,
-  Settings
+  Settings,
+  Leaf,
+  ArrowRight
 } from "lucide-react";
 
+import "./Sidebar.css";
+
 function Sidebar({ activePage = "Dashboard", onNavigate }) {
+
   const menuItems = [
     { name: "Dashboard", icon: LayoutDashboard },
     { name: "Browse Clothes", icon: Shirt },
@@ -22,31 +27,91 @@ function Sidebar({ activePage = "Dashboard", onNavigate }) {
 
   return (
     <aside className="sidebar">
-      <h3>MENU</h3>
 
-      {menuItems.map((item) => {
-        const Icon = item.icon;
+      {/* SIDEBAR BRAND */}
 
-        return (
-          <div
-            key={item.name}
-            onClick={() => {
-              onNavigate?.(item.name);
-            }}
-            className={`sidebar-item ${
-              activePage === item.name ? "active" : ""
-            }`}
-          >
-            <Icon size={20} />
-            <span>{item.name}</span>
-          </div>
-        );
-      })}
+      <div className="sidebar-brand">
+        <div className="sidebar-brand-icon">
+          <Leaf size={25} />
+        </div>
 
-      <div className="eco-note">
-        <h4>Wear Green 🌱</h4>
-        <p>Small fashion choices create a better planet.</p>
+        <h2>REWEAR</h2>
+        <span>FASHION REIMAGINED</span>
       </div>
+
+
+      {/* MENU */}
+
+      <div className="sidebar-menu">
+
+        <p className="sidebar-heading">MENU</p>
+
+        <nav className="sidebar-navigation">
+
+          {menuItems.map((item) => {
+
+            const Icon = item.icon;
+            const isActive = activePage === item.name;
+
+            return (
+              <button
+                key={item.name}
+                type="button"
+                onClick={() => onNavigate?.(item.name)}
+                className={`sidebar-item ${
+                  isActive ? "active" : ""
+                }`}
+                aria-current={isActive ? "page" : undefined}
+              >
+
+                <Icon size={20} strokeWidth={1.8} />
+
+                <span>{item.name}</span>
+
+                {isActive && (
+                  <ArrowRight
+                    className="sidebar-active-arrow"
+                    size={16}
+                  />
+                )}
+
+              </button>
+            );
+
+          })}
+
+        </nav>
+
+      </div>
+
+
+      {/* ECO MESSAGE */}
+
+      <div className="sidebar-bottom">
+
+        <div className="sidebar-decoration">
+          <Leaf size={38} />
+        </div>
+
+        <div className="eco-note">
+
+          <div className="eco-note-icon">
+            <Leaf size={19} />
+          </div>
+
+          <h4>Wear Green. Live Better.</h4>
+
+          <p>
+            Small fashion choices create
+            a beautiful future for our planet.
+          </p>
+
+          <span>Choose sustainable fashion 🌱</span>
+
+        </div>
+
+      </div>
+
     </aside>
   );
 }

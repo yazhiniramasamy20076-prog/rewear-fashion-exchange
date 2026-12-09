@@ -1,150 +1,421 @@
 
-import { useMemo, useState } from "react";
-import { Search, SlidersHorizontal } from "lucide-react";
-
+import { useEffect, useMemo, useState } from "react";
+import {
+  Search,
+  SlidersHorizontal,
+  Leaf,
+  RefreshCw,
+  PackageOpen,
+  Heart,
+  ArrowRight,
+} from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import Navbar from "../components/Navbar";
 import Sidebar from "../components/Sidebar";
-import ClothingCard from "../components/ClothingCard";
+import "./BrowseClothes.css";
 
-const clothes = [
-  {
-    id: 1,
-    name: "Floral Summer Dress",
-    category: "Dresses",
-    size: "M",
-    color: "Pink",
-    price: 450,
-    condition: "Like New",
-    image: "https://images.unsplash.com/photo-1490481651871-ab68de25d43d?w=600"
-  },
-  {
-    id: 2,
-    name: "Casual Denim Jacket",
-    category: "Jackets",
-    size: "L",
-    color: "Blue",
-    price: 650,
-    condition: "Good",
-    image: "https://images.unsplash.com/photo-1543076447-215ad9ba6923?w=600"
-  },
-  {
-    id: 3,
-    name: "Classic White Outfit",
-    category: "Tops",
-    size: "S",
-    color: "White",
-    price: 350,
-    condition: "Like New",
-    image: "https://images.unsplash.com/photo-1483985988355-763728e1935b?w=600"
-  },
-  {
-    id: 4,
-    name: "Elegant Casual Outfit",
-    category: "Dresses",
-    size: "M",
-    color: "Beige",
-    price: 550,
-    condition: "Good",
-    image: "https://images.unsplash.com/photo-1539109136881-3be0616acf4b?w=600"
-  },
-  {
-    id: 5,
-    name: "Everyday Fashion Wear",
-    category: "Tops",
-    size: "L",
-    color: "Neutral",
-    price: 300,
-    condition: "Like New",
-    image: "https://images.unsplash.com/photo-1529139574466-a303027c1d8b?w=600"
-  },
-  {
-    id: 6,
-    name: "Denim Fashion Jeans",
-    category: "Bottoms",
-    size: "M",
-    color: "Blue",
-    price: 500,
-    condition: "Good",
-    image: "https://images.unsplash.com/photo-1541099649105-f69ad21f3246?w=600"
-  }
+const API_URL = "http://localhost:5000";
+
+const categories = [
+  "All",
+  "Women",
+  "Men",
+  "Kids",
+  "Accessories",
+];
+
+const sizes = ["All Sizes", "XS", "S", "M", "L", "XL", "XXL"];
+
+const conditions = [
+  "All Conditions",
+  "Like New",
+  "Good",
+  "Fair",
 ];
 
 function BrowseClothes({ onNavigate, items = [] }) {
-  const [search, setSearch] = useState("");
-  const [category, setCategory] = useState("All");
+  const navigate = useNavigate();
 
-  const filteredClothes = useMemo(() => {
-    return [...items, ...clothes].filter((item) => {
-      const matchesCategory =
-        category === "All" || item.category === category;
+  const [products, setProducts] = useState([]);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [selectedCategory, setSelectedCategory] = useState("All");
+  const [selectedSize, setSelectedSize] = useState("All Sizes");
+  const [selectedCondition, setSelectedCondition] =
+    useState("All Conditions");
 
-      const matchesSearch =
-        item.name.toLowerCase().includes(search.toLowerCase()) ||
-        item.category.toLowerCase().includes(search.toLowerCase());
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
-      return matchesCategory && matchesSearch;
+  // Fetch products from backend
+  const fetchProducts = async () => {
+    try {
+      setLoading(true);
+      setError("");
+
+      const response = await fetch(`${API_URL}/api/products`);
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || "Unable to load products");
+      }
+
+      const productList = Array.isArray(data)
+        ? data
+        : data.products || [];
+
+      const formattedProducts = productList.map((product) => ({
+        ...product,
+        id: product._id || product.id,
+        name: product.title || product.name || "Untitled Product",
+        category: product.category || "Other",
+        size: product.size || "Not specified",
+        condition: product.condition || "Not specified",
+
+        // Use rupee price, NOT ReWear points
+        price: product.price ?? null,
+
+        image: product.image
+          ? product.image.startsWith("http")
+            ? product.image
+            : `${API_URL}${product.image.startsWith("/") ? "" : "/"}${product.image}`
+          : "",
+
+        description: product.description || "",
+
+        ownerName:
+          product.owner?.name || product.ownerName || "ReWear Member",
+      }));
+
+      setProducts(formattedProducts);
+
+    } catch (err) {
+      setError(err.message || "Could not connect to the server");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchProducts();
+  }, []);
+
+  // Combine database products with newly added frontend items
+  const allProducts = useMemo(() => {
+    const combined = [...products, ...items];
+
+    const uniqueProducts = combined.filter((product, index, self) => {
+      const id = product._id || product.id;
+
+      if (!id) return true;
+
+      return (
+        index ===
+        self.findIndex(
+          (item) => (item._id || item.id) === id
+        )
+      );
     });
-  }, [search, category]);
+
+    return uniqueProducts;
+  }, [products, items]);
+
+  // Search and category filtering
+  const filteredProducts = useMemo(() => {
+    return allProducts.filter((product) => {
+      const name = product.name || product.title || "";
+      const category = product.category || "";
+      const description = product.description || "";
+      const size = product.size || "";
+      const condition = product.condition || "";
+
+      const matchesSearch = [
+        name,
+        category,
+        description,
+        size,
+        condition,
+      ]
+        .join(" ")
+        .toLowerCase()
+        .includes(searchTerm.toLowerCase());
+
+      const matchesCategory =
+        selectedCategory === "All" ||
+        category.toLowerCase() === selectedCategory.toLowerCase();
+
+      const matchesSize =
+        selectedSize === "All Sizes" ||
+        size.toUpperCase() === selectedSize.toUpperCase();
+
+      const matchesCondition =
+        selectedCondition === "All Conditions" ||
+        condition.toLowerCase() === selectedCondition.toLowerCase();
+
+      const isAvailable =
+        !product.status ||
+        product.status.toLowerCase() === "available";
+
+      return (
+        matchesSearch &&
+        matchesCategory &&
+        matchesSize &&
+        matchesCondition &&
+        isAvailable
+      );
+    });
+  }, [
+    allProducts,
+    searchTerm,
+    selectedCategory,
+    selectedSize,
+    selectedCondition,
+  ]);
+
+  const handleNavigate = (page) => {
+    if (onNavigate) {
+      onNavigate(page);
+    } else {
+      const routes = {
+        Dashboard: "/buyer",
+        "Browse Clothes": "/browse",
+        Wishlist: "/wishlist",
+        "My Exchanges": "/exchanges",
+      };
+
+      navigate(routes[page] || "/buyer");
+    }
+  };
+
+  const clearFilters = () => {
+    setSearchTerm("");
+    setSelectedCategory("All");
+    setSelectedSize("All Sizes");
+    setSelectedCondition("All Conditions");
+  };
+
+  // Format product price in Indian Rupees
+  const formatPrice = (price) => {
+    if (
+      price === null ||
+      price === undefined ||
+      price === "" ||
+      !Number.isFinite(Number(price)) ||
+      Number(price) <= 0
+    ) {
+      return "Price not set";
+    }
+
+    return `₹${Number(price).toLocaleString("en-IN")}`;
+  };
 
   return (
-    <div className="app">
+    <div className="browse-page">
       <Navbar />
 
       <div className="dashboard-layout">
         <Sidebar
           activePage="Browse Clothes"
-          onNavigate={onNavigate}
+          onNavigate={handleNavigate}
         />
 
-        <main className="main-content browse-content">
-          <p className="greeting">SUSTAINABLE FASHION MARKETPLACE 🌿</p>
+        <main className="main-content">
 
           <div className="browse-heading">
             <div>
+              <p className="greeting">
+                REWEAR MARKETPLACE 🌿
+              </p>
+
               <h1>Browse Clothes</h1>
-              <p>Find your next favourite outfit while giving clothes a second life.</p>
+
+              <p className="browse-subtitle">
+                Discover beautiful pre-loved fashion and give
+                every outfit a second life.
+              </p>
+            </div>
+
+            <div className="browse-count">
+              <Leaf size={20} />
+              <span>{filteredProducts.length} Products</span>
             </div>
           </div>
 
+          {/* Search */}
           <div className="browse-search">
             <Search size={20} />
+
             <input
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search dresses, tops, jackets..."
+              type="text"
+              placeholder="Search clothes, categories, sizes..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
             />
-            <SlidersHorizontal size={20} />
           </div>
 
-          <div className="category-filters">
-            {["All", "Dresses", "Tops", "Jackets", "Bottoms"].map((item) => (
-              <button
-                key={item}
-                className={category === item ? "selected" : ""}
-                onClick={() => setCategory(item)}
-              >
-                {item}
-              </button>
-            ))}
-          </div>
-
-          <div className="listing-heading">
-            <h2>Discover Pre-loved Fashion</h2>
-            <span>{filteredClothes.length} items found</span>
-          </div>
-
-          <div className="clothing-grid">
-            {filteredClothes.map((item) => (
-              <ClothingCard key={item.id} item={item} />
-            ))}
-          </div>
-
-          {filteredClothes.length === 0 && (
-            <div className="empty-results">
-              <h3>No clothes found</h3>
-              <p>Try another search or category.</p>
+          {/* Categories */}
+          <section className="browse-section">
+            <div className="browse-section-heading">
+              <h2>Shop by Category</h2>
             </div>
-          )}
+
+            <div className="category-buttons">
+              {categories.map((category) => (
+                <button
+                  key={category}
+                  className={
+                    selectedCategory === category
+                      ? "category-btn active"
+                      : "category-btn"
+                  }
+                  onClick={() => setSelectedCategory(category)}
+                >
+                  {category}
+                </button>
+              ))}
+            </div>
+          </section>
+
+          {/* Filters */}
+          <section className="browse-filters">
+            <div className="filter-title">
+              <SlidersHorizontal size={19} />
+              <span>Filters</span>
+            </div>
+
+            <select
+              value={selectedSize}
+              onChange={(e) => setSelectedSize(e.target.value)}
+            >
+              {sizes.map((size) => (
+                <option key={size} value={size}>
+                  {size}
+                </option>
+              ))}
+            </select>
+
+            <select
+              value={selectedCondition}
+              onChange={(e) =>
+                setSelectedCondition(e.target.value)
+              }
+            >
+              {conditions.map((condition) => (
+                <option key={condition} value={condition}>
+                  {condition}
+                </option>
+              ))}
+            </select>
+
+            <button
+              className="clear-filter"
+              onClick={clearFilters}
+            >
+              Clear Filters
+            </button>
+          </section>
+
+          {/* Products */}
+          <section className="browse-products-section">
+            <div className="browse-section-heading">
+              <h2>
+                {selectedCategory === "All"
+                  ? "All Products"
+                  : `${selectedCategory} Collection`}
+              </h2>
+
+              <span>
+                {filteredProducts.length} items found
+              </span>
+            </div>
+
+            {loading ? (
+              <div className="browse-message">
+                <RefreshCw size={28} className="loading-icon" />
+                <p>Loading products...</p>
+              </div>
+            ) : error ? (
+              <div className="browse-message">
+                <p>{error}</p>
+                <button onClick={fetchProducts}>
+                  Try Again
+                </button>
+              </div>
+            ) : filteredProducts.length === 0 ? (
+              <div className="browse-message">
+                <PackageOpen size={45} />
+                <h3>No products found</h3>
+                <p>
+                  No products match this category or filter.
+                  Try selecting All or clearing your filters.
+                </p>
+                <button onClick={clearFilters}>
+                  View All Products
+                </button>
+              </div>
+            ) : (
+              <div className="product-grid">
+                {filteredProducts.map((product, index) => (
+                  <article
+                    className="product-card"
+                    key={product.id || product._id || index}
+                  >
+                    <div className="product-image">
+                      {product.image ? (
+                        <img
+                          src={product.image}
+                          alt={product.name}
+                        />
+                      ) : (
+                        <div className="product-no-image">
+                          <PackageOpen size={40} />
+                          <span>No Image Available</span>
+                        </div>
+                      )}
+
+                      <span className="product-category">
+                        {product.category}
+                      </span>
+                    </div>
+
+                    <div className="product-info">
+                      <div className="product-title-row">
+                        <h3>{product.name}</h3>
+                        <Heart size={19} />
+                      </div>
+
+                      <p className="product-description">
+                        {product.description ||
+                          "Pre-loved fashion waiting for a new home."}
+                      </p>
+
+                      <div className="product-details">
+                        <span>Size: {product.size}</span>
+                        <span>{product.condition}</span>
+                      </div>
+
+                      <div className="product-footer">
+                        <div className="product-points">
+                          <strong>
+                            {formatPrice(product.price)}
+                          </strong>
+
+                          <small>by {product.ownerName}</small>
+                        </div>
+
+                        <button
+                          onClick={() => navigate("/exchanges")}
+                          className="view-product-btn"
+                        >
+                          View <ArrowRight size={15} />
+                        </button>
+                      </div>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            )}
+          </section>
+
         </main>
       </div>
     </div>
